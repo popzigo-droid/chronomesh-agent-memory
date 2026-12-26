@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "chronomesh-local": {
+      "command": "python",
+      "args": ["-m", "chronomesh.cli", "mcp", "--db", "chronomesh_mcp.db", "--meko-mode", "offline-deterministic"],
+      "env": {
+        "CHRONOMESH_MEKO_MODE": "offline-deterministic"
+      }
+    },
+    "chronomesh-with-meko-live": {
+      "command": "python",
+      "args": ["-m", "chronomesh.cli", "mcp", "--db", "chronomesh_mcp.db", "--meko-mode", "live-meko"],
+      "env": {
+        "CHRONOMESH_MEKO_MODE": "live-meko",
+        "MEKO_BASE_URL": "http://127.0.0.1:7777/api/v1",
+        "MEKO_API_KEY": "YOUR_MEKO_API_KEY_HERE"
+      }
+    },
+    "meko-cloud-direct": {
+      "url": "https://mcp.mekodata.ai/mcp"
+    }
+  }
+}
