@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoMesh — Multi-Agent Memory &amp; Meko Context Engine</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">CM</div>
+        <div class="brand-text">
+          <h1>ChronoMesh <span class="badge-ver">v1.0</span></h1>
+          <p class="subtitle">Persistent Multi-Agent Memory · Temporal Superseding · Meko Context Engine</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="meko-switch" title="Switch between 100% offline deterministic engine and live Meko HTTP API">
+          <label for="mekoModeSelect">Meko Mode</label>
+          <select id="mekoModeSelect">
+            <option value="offline-deterministic">Offline Deterministic</option>
+            <option value="live-meko">Live Meko HTTP</option>
+          </select>
+        </div>
+        <div id="auditPill" class="status-pill status-ok">SHA-256 Audit: VALID</div>
+        <button id="btnAutoReplay" class="btn btn-primary" type="button">Play 4-Agent Replay</button>
+        <button id="btnRunBench" class="btn btn-secondary" type="button">Run Benchmark</button>
+      </div>
+    </header>
+
+    <!-- Live Meko Endpoint Bar (collapsed unless Live Meko selected) -->
+    <section id="mekoLiveBar" class="meko-live-bar hidden">
+      <div class="meko-live-row">
+        <label for="mekoUrlInput">Meko REST Endpoint</label>
+        <input id="mekoUrlInput" type="text" value="http://127.0.0.1:7777/api/v1" placeholder="http://127.0.0.1:7777/api/v1" />
+        <label for="mekoKeyInput">Bearer Token (optional)</label>
+        <input id="mekoKeyInput" type="password" placeholder="Leave blank for local open-source Meko" />
+        <button id="btnSaveMeko" class="btn btn-secondary" type="button">Apply &amp; Ping</button>
+        <span id="mekoPingMsg" class="muted-note">Local fallback active</span>
+      </div>
+    </section>
+
+    <!-- KPI Row -->
+    <section class="kpi-grid" aria-label="Key metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Active / Total Memories</span>
+        <strong id="kpiMemories" class="kpi-value">--</strong>
+        <span id="kpiMemSub" class="kpi-sub">5 Meko memory layers</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Contradictions Resolved</span>
+        <strong id="kpiContradictions" class="kpi-value accent-rose">--</strong>
+        <span class="kpi-sub">Stale facts auto-superseded</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Avg Token Savings</span>
+        <strong id="kpiSavings" class="kpi-value accent-emerald">--</strong>
+        <span class="kpi-sub">vs. full-history stuffing</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Hybrid Retrieval p50</span>
+        <strong id="kpiLatency" class="kpi-value accent-cyan">--</strong>
+        <span id="kpiRecallSub" class="kpi-sub">FTS5 BM25 + Vector + Decay</span>
+      </article>
+    </section>
+
+    <!-- Session Replay Timeline Strip -->
+    <section class="panel timeline-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Multi-Agent Session Replay (Claude Code · Cursor · Codex · SRE)</h2>
+          <p class="panel-desc">Step through 6 cross-agent sessions sharing one Meko datapack and watch contradictions resolve in real time.</p>
+        </div>
+        <div class="session-steps" id="sessionButtons" role="group" aria-label="Session replay steps"></div>
+      </div>
+      <div id="timelineCards" class="timeline-cards"></div>
+    </section>
+
+    <!-- Main Workspace: Graph + Node Inspector -->
+    <main class="workspace-grid">
+      <section class="panel graph-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Temporal Memory Knowledge Graph</h2>
+            <p class="panel-desc">Click any node to inspect Ebbinghaus retention, agent provenance, and superseding lineage.</p>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><i class="dot dot-shared"></i>Shared</span>
+            <span class="leg-item"><i class="dot dot-procedural"></i>Procedural</span>
+            <span class="leg-item"><i class="dot dot-semantic"></i>Semantic</span>
+            <span class="leg-item"><i class="dot dot-episodic"></i>Episodic</span>
+            <span class="leg-item"><i class="dot dot-working"></i>Working</span>
+            <span class="leg-item"><i class="dot dot-superseded"></i>Superseded</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="memoryCanvas"></canvas>
+        </div>
+      </section>
+
+      <aside class="panel inspector-panel">
+        <div class="panel-header">
+          <h2>Node Inspector &amp; Contradictions</h2>
+        </div>
+        <div id="nodeInspector" class="inspector-body">
+          <p class="muted-note">Select a memory node on the graph to inspect its decay curve, stability, and superseding chain.</p>
+        </div>
+        <div class="divider"></div>
+        <h3 class="sub-heading">Resolved Temporal Contradictions</h3>
+        <div id="contradictionList" class="stack-list"></div>
+      </aside>
+    </main>
+
+    <!-- Interactive Query & Ingestion Row -->
+    <section class="split-grid">
+      <!-- Hybrid Search & Context Pack -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Hybrid Search &amp; Context Pack Builder</h2>
+            <p class="panel-desc">SQLite FTS5 BM25 + L2 Vector Cosine + Ebbinghaus Decay with strict superseded filtering.</p>
+          </div>
+        </div>
+        <form id="searchForm" class="inline-form">
+          <input id="searchInput" type="text" value="What JWT authentication and session cache backend are currently approved?" placeholder="Ask across all agent sessions..." />
+          <label class="check-inline">
+            <input id="chkSuperseded" type="checkbox" />
+            <span>Include superseded</span>
+          </label>
+          <button class="btn btn-primary" type="submit">Build Context Pack</button>
+        </form>
+        <div id="packSummary" class="pack-summary hidden"></div>
+        <div id="searchResults" class="stack-list"></div>
+      </article>
+
+      <!-- Inject New Memory / Trigger Contradiction -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Inject Agent Memory (Live Contradiction Test)</h2>
+            <p class="panel-desc">Add a fact from any agent and see ChronoMesh automatically supersede conflicting memories.</p>
+          </div>
+        </div>
+        <div class="preset-row">
+          <button id="btnPresetRate" class="btn btn-chip" type="button">Preset: Override Rate Limit (2000 req/min)</button>
+          <button id="btnPresetDb" class="btn btn-chip" type="button">Preset: Add New Compliance Rule</button>
+        </div>
+        <form id="addMemoryForm" class="form-grid">
+          <div class="field">
+            <label for="memAgent">Agent ID</label>
+            <select id="memAgent">
+              <option value="claude-architect">claude-architect</option>
+              <option value="cursor-backend">cursor-backend</option>
+              <option value="codex-secops">codex-secops</option>
+              <option value="sre-responder">sre-responder</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="memType">Meko Memory Type</label>
+            <select id="memType">
+              <option value="shared">shared</option>
+              <option value="procedural">procedural</option>
+              <option value="semantic">semantic</option>
+              <option value="episodic">episodic</option>
+              <option value="working">working</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="memFactKey">Fact Key (optional)</label>
+            <input id="memFactKey" type="text" placeholder="e.g. api.rate_limit" />
+          </div>
+          <div class="field">
+            <label for="memFactVal">Fact Value (optional)</label>
+            <input id="memFactVal" type="text" placeholder="e.g. 2000 req/min" />
+          </div>
+          <div class="field field-full">
+            <label for="memContent">Memory Statement</label>
+            <textarea id="memContent" rows="2" placeholder="Enter an engineering decision, override, or constraint..."></textarea>
+          </div>
+          <div class="field-full form-actions">
+            <button class="btn btn-primary" type="submit">Commit to Meko Datapack</button>
+            <span id="addMemoryStatus" class="muted-note"></span>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- Benchmark & SHA-256 Audit Chain Row -->
+    <section class="split-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Quantitative Benchmark (60-Memory Multi-Session Suite)</h2>
+            <p class="panel-desc">Measured live on this machine: Recall@3, Contradiction Accuracy, Stale Leakage, and Token Savings.</p>
+          </div>
+        </div>
+        <div id="benchmarkBars" class="bench-container"></div>
+        <div id="benchmarkTableWrap" class="table-wrap"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Tamper-Evident SHA-256 Decision Trace Chain</h2>
+            <p class="panel-desc">Every cross-agent retrieval is cryptographically chained for enterprise auditability.</p>
+          </div>
+          <button id="btnVerifyAudit" class="btn btn-secondary" type="button">Verify Chain</button>
+        </div>
+        <div id="auditSummary" class="audit-banner"></div>
+        <div id="traceList" class="stack-list"></div>
+      </article>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
